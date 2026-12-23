@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BubbleNote · 动态广场</title>
+  <style>
+    :root {
+      --bg: #faf7f1;
+      --surface: #fffdf9;
+      --ink: #2c2a27;
+      --ink-2: #4a443c;
+      --muted: #8a7f72;
+      --faint: #a89f91;
+      --hair: #ede6d8;
+      --line: #e4dac7;
+      --soft: #f3ede2;
+      --hover: #fbf8f1;
+      --idea: #65a30d;
+      --amber: #d97706;
+      --daily: #0d9488;
+      --body: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Consolas, monospace;
+      --ease: cubic-bezier(0.2, 0, 0, 1);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font: 14.5px/1.7 var(--body); -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: 0; padding: 0; }
+    a { color: inherit; text-underline-offset: 3px; }
+    .mono { font-family: var(--mono); }
+    .hidden { display: none !important; }
+
+    /* 3-Column Airy Threads Layout */
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 176px minmax(0, 640px) 244px;
+      gap: 28px;
+      min-height: 100vh;
+    }
+    @media (max-width: 1020px) {
+      .shell { grid-template-columns: 156px minmax(0, 1fr); gap: 18px; }
+      .rail-right { display: none; }
+    }
+    @media (max-width: 720px) {
+      .shell { grid-template-columns: 1fr; padding: 0 10px; }
+      .rail-left { position: static !important; height: auto !important; padding: 14px 0 8px !important; }
+      .nav-list { display: flex; flex-wrap: wrap; gap: 6px; }
+      .center-col { border-left: 0 !important; border-right: 0 !important; }
+    }
+
+    /* Left Minimal Nav Rail */
+    .rail-left {
+      position: sticky; top: 0; height: 100vh; padding: 24px 0 20px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 9px; padding: 0 12px; margin-bottom: 22px;
+      font-size: 16px; font-weight: 700; letter-spacing: -0.02em;
+    }
+    .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--idea); }
+    .nav-item {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px; border-radius: 12px; font-size: 14px; color: var(--muted);
+      transition: background 140ms var(--ease), color 140ms var(--ease); text-align: left;
+      margin-bottom: 2px;
+    }
+    .nav-item:hover { background: var(--soft); color: var(--ink); }
+    .nav-item.active { background: #efe8da; color: var(--ink); font-weight: 600; }
+    .nav-cnt { font: 500 11px/1 var(--mono); color: var(--faint); }
+    .nav-actions { margin-top: 18px; padding: 0 4px; display: flex; flex-direction: column; gap: 8px; }
+    .pill-btn {
+      width: 100%; height: 36px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: all 150ms var(--ease);
+    }
+    .pill-btn.dark { background: #2c2a27; color: #fdfbf6; }
+    .pill-btn.dark:hover { background: #1a1917; }
+    .pill-btn.amber { background: var(--amber); color: #fff; }
+    .pill-btn.amber:hover { background: #b45309; }
+    .pill-btn.soft { background: var(--soft); color: var(--ink-2); border: 1px solid var(--hair); }
+    .pill-btn.soft:hover { background: #eae1d0; }
+    .left-foot { padding: 0 12px; font-size: 11.5px; color: var(--faint); display: flex; flex-direction: column; gap: 6px; }
+    .left-foot button { text-align: left; color: var(--faint); font-size: 12px; }
+    .left-foot button:hover { color: var(--ink); }
+
+    /* Center Airy Threads Feed */
+    .center-col {
+      background: var(--surface);
+      border-left: 1px solid var(--hair);
+      border-right: 1px solid var(--hair);
+      min-height: 100vh;
+      padding-bottom: 72px;
+    }
+    .top-bar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(255, 253, 249, 0.92); backdrop-filter: blur(12px);
+      padding: 14px 20px; border-bottom: 1px solid var(--hair);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .search-pill {
+      flex: 1; height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid transparent;
+      background: var(--soft); font-size: 13.5px; outline: none; transition: all 150ms var(--ease);
+    }
+    .search-pill:focus { background: #fffdf9; border-color: #d2b48c; box-shadow: 0 2px 10px rgba(68, 54, 40, 0.06); }
+    .search-pill.ask-active { background: #fff8eb; border-color: rgba(217, 119, 6, 0.5); }
+
+    .active-filter-strip {
+      padding: 10px 20px; border-bottom: 1px solid var(--hair); background: var(--hover);
+      display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--muted);
+    }
+    .active-filter-strip button { font-size: 12px; color: var(--ink); padding: 3px 10px; border-radius: 999px; background: var(--soft); }
+
+    /* LLM Answer Thread Card */
+    .llm-panel {
+      margin: 14px 20px; padding: 15px 17px; border-radius: 16px;
+      background: #fffdf7; border: 1px solid #ead9b7;
+    }
+    .llm-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .llm-title { font-size: 12px; font-weight: 600; color: #9a3412; }
+    .llm-body { font-size: 14px; line-height: 1.75; color: #18181b; white-space: pre-wrap; }
+
+    /* Individual Post (Threads Style) */
+    .post {
+      padding: 18px 20px; border-bottom: 1px solid var(--hair);
+      display: flex; gap: 13px; transition: background 120ms ease;
+    }
+    .post:hover { background: var(--hover); }
+    .post-left { display: flex; flex-direction: column; align-items: center; width: 36px; flex-shrink: 0; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 600; flex-shrink: 0; cursor: pointer;
+    }
+    .thread-line { width: 2px; flex: 1; min-height: 14px; background: #e5dccb; border-radius: 2px; margin-top: 7px; }
+    .post-main { flex: 1; min-width: 0; }
+    .post-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .post-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13.5px; }
+    .author-name { font-weight: 600; color: var(--ink); cursor: pointer; }
+    .author-name:hover { text-decoration: underline; }
+    .meta-sub { font-size: 12px; color: var(--faint); }
+    .space-tag {
+      font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 500;
+    }
+    .space-tag.idea { background: rgba(101, 163, 13, 0.11); color: #3f6212; }
+    .space-tag.daily { background: rgba(13, 148, 136, 0.11); color: #0f766e; }
+    .space-tag.synth { background: rgba(124, 58, 237, 0.11); color: #6d28d9; }
+
+    .hover-acts {
+      display: flex; align-items: center; gap: 4px; opacity: 0; transition: opacity 140ms ease; flex-shrink: 0;
+    }
+    .post:hover .hover-acts { opacity: 1; }
+    .act-link { font-size: 12px; color: var(--muted); padding: 2px 7px; border-radius: 999px; }
+    .act-link:hover { background: var(--soft); color: var(--ink); }
+    .act-link.starred { color: var(--amber); font-weight: 600; }
+
+    .quote-card {
+      margin: 6px 0 8px; padding: 9px 12px; border-radius: 12px;
+      border: 1px solid #ebe3d5; background: #f6f1e7; font-size: 13px; color: #6b6256; line-height: 1.6;
+    }
+    .post-body { margin: 0; font-size: 14.5px; line-height: 1.76; color: #2c2a27; white-space: pre-wrap; word-break: break-word; }
+    .att-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .att-img { max-height: 220px; max-width: 100%; border-radius: 12px; border: 1px solid var(--hair); cursor: zoom-in; }
+    .att-file {
+      display: inline-flex; align-items: center; padding: 4px 11px; border-radius: 999px;
+      background: var(--soft); font-size: 12px; color: var(--ink-2); text-decoration: none;
+    }
+    .att-file:hover { background: #e8e8ec; }
+
+    .tag-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 9px; font-size: 12.5px; }
+    .hash-tag { color: #52525b; cursor: pointer; }
+    .hash-tag:hover { color: var(--ink); text-decoration: underline; }
+    .ext-link { color: var(--daily); text-decoration: none; font-size: 12px; }
+    .ext-link:hover { text-decoration: underline; }
+
+    /* Thread Replies (Appends) */
+    .replies { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .reply-item {
+      font-size: 13.5px; line-height: 1.65; color: #3f3f46;
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+    .reply-badge {
+      font-size: 11px; font-weight: 600; color: var(--idea); background: rgba(101, 163, 13, 0.10);
+      padding: 1px 6px; border-radius: 999px; margin-top: 2px; flex-shrink: 0;
+    }
+    .inline-reply-box {
+      margin-top: 10px; display: flex; gap: 8px;
+    }
+    .inline-reply-box input {
+      flex: 1; height: 32px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--line); background: #fff; font-size: 13px; outline: none;
+    }
+    .inline-reply-box input:focus { border-color: var(--ink); }
+    .inline-reply-box button {
+      height: 32px; padding: 0 14px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px;
+    }
+
+    .load-more-wrap { padding: 26px 20px; text-align: center; }
+    .load-more-btn {
+      padding: 8px 22px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 13px;
+    }
+    .load-more-btn:hover { background: #e8e8ec; color: var(--ink); }
+
+    /* Right Warm Todo Cards Rail */
+    .rail-right {
+      position: sticky; top: 0; height: 100vh; padding: 24px 0 20px;
+      display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .todo-head {
+      display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; padding: 0 2px;
+    }
+    .todo-head h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+    .todo-cnt { font: 500 11px/1 var(--mono); color: var(--amber); }
+    .todo-add {
+      width: 100%; height: 36px; padding: 0 13px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--surface); font-size: 12.5px; outline: none; margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(68, 54, 40, 0.03); transition: all 140ms ease;
+    }
+    .todo-add:focus { border-color: #d2b48c; box-shadow: 0 2px 8px rgba(68, 54, 40, 0.07); }
+    .todo-list { display: flex; flex-direction: column; gap: 9px; }
+    .todo-item {
+      display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border-radius: 14px;
+      background: var(--surface); border: 1px solid #eae2d3;
+      box-shadow: 0 2px 8px rgba(68, 54, 40, 0.04);
+      transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .todo-item:hover {
+      border-color: #d2b48c;
+      box-shadow: 0 6px 16px rgba(68, 54, 40, 0.07);
+      transform: translateY(-1px);
+    }
+    .todo-item.is-done { background: #f6f1e7; border-color: #ece4d5; box-shadow: none; }
+    .todo-circle {
+      width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid #c9bea9;
+      flex-shrink: 0; margin-top: 2px; display: inline-flex; align-items: center; justify-content: center;
+      transition: all 140ms ease;
+    }
+    .todo-circle:hover { border-color: var(--idea); background: rgba(101, 163, 13, 0.10); }
+    .todo-circle.done { border-color: var(--idea); background: var(--idea); }
+    .todo-circle.done::after {
+      content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff;
+    }
+    .todo-text { flex: 1; min-width: 0; font-size: 13px; line-height: 1.55; color: var(--ink); word-break: break-word; }
+    .todo-text.done { text-decoration: line-through; color: var(--faint); }
+    .todo-card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+    .todo-sub { font-size: 11px; color: var(--faint); }
+    .todo-del { font-size: 11px; color: var(--faint); opacity: 0; transition: opacity 120ms; }
+    .todo-item:hover .todo-del { opacity: 1; }
+    .todo-del:hover { color: #b91c1c; }
+    .todo-toggle-done {
+      margin-top: 14px; font-size: 12px; color: var(--muted); text-align: left; padding: 4px 4px;
+    }
+    .todo-toggle-done:hover { color: var(--ink); }
+
+    /* Modal & Toast */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 80; background: rgba(44, 42, 39, 0.28); backdrop-filter: blur(2px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-card {
+      width: 100%; max-width: 520px; background: var(--surface); border-radius: 20px; padding: 20px 22px;
+      border: 1px solid #e6dec8; box-shadow: 0 24px 60px rgba(68, 54, 40, 0.16);
+    }
+    .compose-pills { display: flex; gap: 6px; margin-bottom: 12px; }
+    .compose-pill {
+      padding: 5px 13px; border-radius: 999px; font-size: 12.5px; background: var(--soft); color: var(--muted);
+    }
+    .compose-pill.active { background: var(--ink); color: #fff; font-weight: 600; }
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 95;
+      padding: 8px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Left Light Nav -->
+    <aside class="rail-left">
+      <div>
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span>BubbleNote</span>
+        </div>
+        <nav class="nav-list" id="navList">
+          <button class="nav-item active" data-tab="recent" onclick="switchTab('recent')">
+            <span>动态广场</span><span class="nav-cnt" id="cntAll">0</span>
+          </button>
+          <button class="nav-item" data-tab="idea" onclick="switchTab('idea')">
+            <span>我的灵感</span><span class="nav-cnt" id="cntIdea">0</span>
+          </button>
+          <button class="nav-item" data-tab="intel" onclick="switchTab('intel')">
+            <span>关注情报</span><span class="nav-cnt" id="cntIntel">0</span>
+          </button>
+          <button class="nav-item" data-tab="daily" onclick="switchTab('daily')">
+            <span>日常随记</span><span class="nav-cnt" id="cntDaily">0</span>
+          </button>
+          <button class="nav-item" data-tab="synth" onclick="switchTab('synth')">
+            <span>专题笔记</span><span class="nav-cnt" id="cntSynth">0</span>
+          </button>
+        </nav>
+
+        <div class="nav-actions">
+          <button id="askBtnLeft" class="pill-btn dark" onclick="toggleAskMode()">问记忆 AI</button>
+          <button class="pill-btn soft" onclick="openCompose()">+ 随手发一条</button>
+        </div>
+      </div>
+
+      <div class="left-foot">
+        <span class="mono" id="vecStatus">向量 0/0</span>
+        <button onclick="switchTab('trash')">回收站</button>
+      </div>
+    </aside>
+
+    <!-- Center Threads Stream (Zero Checkboxes) -->
+    <main class="center-col">
+      <div class="top-bar">
+        <input id="searchInput" class="search-pill" type="text"
+          oninput="onSearchTyping()"
+          onkeydown="if(event.key==='Enter') triggerSearch()"
+          placeholder="搜索动态、话题或人名...（点左侧「问记忆 AI」可跨全库语义提问）" />
+        <button class="act-link" onclick="loadData()" title="同步最新气泡">刷新</button>
+      </div>
+
+      <div id="filterStrip" class="active-filter-strip hidden">
+        <span id="filterText"></span>
+        <button onclick="clearFilters()">返回全部</button>
+      </div>
+
+      <section id="llmPanel" class="llm-panel hidden">
+        <div class="llm-head">
+          <span class="llm-title" id="llmTitle">LLM 记忆检索</span>
+          <button class="act-link" onclick="clearLlmResult()">关闭</button>
+        </div>
+        <div class="llm-body" id="llmBody"></div>
+      </section>
+
+      <div id="feedRoot"></div>
+
+      <div id="loadMoreWrap" class="load-more-wrap hidden">
+        <button class="load-more-btn" onclick="loadMore()">继续往下逛</button>
+      </div>
+    </main>
+
+    <!-- Right Calm Todo Rail -->
+    <aside class="rail-right">
+      <div class="todo-head">
+        <h3>待办事项</h3>
+        <span class="todo-cnt" id="todoOpenCount">0</span>
+      </div>
+      <input id="todoQuickInput" class="todo-add" type="text"
+        placeholder="+ 加一条待办，回车保存"
+        onkeydown="if(event.key==='Enter') quickAddTodo(this)" />
+      <div id="todoOpenList" class="todo-list"></div>
+      <button id="todoDoneToggle" class="todo-toggle-done hidden" onclick="toggleShowDone()">查看已完成</button>
+      <div id="todoDoneList" class="todo-list hidden"></div>
+    </aside>
+  </div>
+
+  <!-- Compose Modal -->
+  <div id="composeModal" class="modal-bg hidden" onclick="if(event.target===this) closeCompose()">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <strong style="font-size:15px;">随手发一条气泡</strong>
+        <button class="act-link" onclick="closeCompose()">关闭</button>
+      </div>
+      <div class="compose-pills">
+        <button class="compose-pill active" id="cp_idea" onclick="setComposeSpace('idea')">我的灵感</button>
+        <button class="compose-pill" id="cp_intel" onclick="setComposeSpace('intel')">关注情报</button>
+        <button class="compose-pill" id="cp_daily" onclick="setComposeSpace('daily')">日常 / 待办</button>
+      </div>
+      <textarea id="composeInput" rows="4"
+        placeholder="写点想法、记一句日常待办，或打 @人名 #标签..."
+        style="width:100%;padding:12px;border:1px solid var(--line);border-radius:14px;outline:none;resize:vertical;font-size:14px;line-height:1.65;"></textarea>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button class="act-link" style="padding:6px 14px;" onclick="closeCompose()">取消</button>
+        <button class="pill-btn dark" style="width:auto;padding:0 20px;height:34px;" onclick="submitCompose()">发布</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div id="imgModal" class="modal-bg hidden" onclick="this.classList.add('hidden')">
+    <img id="imgModalEl" src="" style="max-width:90vw;max-height:88vh;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,0.35);" />
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const AVATAR_PALETTE = ['#D97706', '#9A3412', '#4B5563', '#0F766E', '#374151', '#7C3AED', '#2563EB'];
+    const SPACE_LABELS = { idea: '我的灵感', intel: '情报', daily: '日常' };
+
+    let state = {
+      tab: 'recent',
+      askMode: false,
+      speaker: '',
+      tag: '',
+      data: null,
+      llmBubbles: null,
+      pageSize: 25,
+      openReplyId: '',
+      showDoneTodos: false,
+      composeSpace: 'idea',
+      searchTimer: null,
+    };
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._tm);
+      t._tm = setTimeout(() => t.classList.add('hidden'), 2000);
+    }
+
+    function avatarStyle(b) {
+      if (b.space === 'idea') return { ch: '我', bg: '#65A30D' };
+      if (b.space === 'daily') return { ch: '日', bg: '#0D9488' };
+      if (b.kind === 'synth') return { ch: '专', bg: '#7C3AED' };
+      const name = (b.speaker || b.origin || '情').replace(/^@/, '');
+      const ch = name.slice(0, 1).toUpperCase();
+      let h = 0;
+      for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % AVATAR_PALETTE.length;
+      return { ch, bg: AVATAR_PALETTE[Math.abs(h)] };
+    }
+
+    function friendlyTime(b) {
+      const today = new Date().toISOString().slice(0, 10);
+      if (b.date_ymd === today) return '今天 ' + (b.time_hm || '');
+      return b.date_ymd.slice(5) + (b.time_hm ? ' ' + b.time_hm : '');
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      state.speaker = '';
+      state.tag = '';
+      state.pageSize = 25;
+      state.llmBubbles = null;
+      document.getElementById('llmPanel').classList.add('hidden');
+      document.querySelectorAll('#navList .nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      loadData();
+    }
+
+    function toggleAskMode() {
+      state.askMode = !state.askMode;
+      const btn = document.getElementById('askBtnLeft');
+      const inp = document.getElementById('searchInput');
+      if (state.askMode) {
+        btn.className = 'pill-btn amber';
+        btn.textContent = '问记忆模式中';
+        inp.classList.add('ask-active');
+        inp.placeholder = '用自然语言问你的记忆库（例：把最近所有宏观观点拉出来 / 之前存的时序和定性融合方案），按 Enter...';
+      } else {
+        btn.className = 'pill-btn dark';
+        btn.textContent = '问记忆 AI';
+        inp.classList.remove('ask-active');
+        inp.placeholder = '搜索动态、话题或人名...（点左侧「问记忆 AI」可跨全库语义提问）';
+        clearLlmResult();
+      }
+      inp.focus();
+    }
+
+    function onSearchTyping() {
+      if (state.askMode) return;
+      clearTimeout(state.searchTimer);
+      state.searchTimer = setTimeout(() => { state.pageSize = 25; loadData(); }, 180);
+    }
+
+    function triggerSearch() {
+      const q = document.getElementById('searchInput').value.trim();
+      if (!q) return;
+      if (state.askMode) runAskMemory(q);
+      else { state.pageSize = 25; loadData(); }
+    }
+
+    async function runAskMemory(question) {
+      const panel = document.getElementById('llmPanel');
+      const title = document.getElementById('llmTitle');
+      const body = document.getElementById('llmBody');
+      panel.classList.remove('hidden');
+      title.textContent = '正在翻阅你的记忆库（BGE-zh-512 + LLM）...';
+      body.textContent = `问题：${question}`;
+
+      const spaceScope = ['idea', 'intel', 'daily'].includes(state.tab) ? state.tab : 'all';
+      try {
+        const res = await fetch('/api/ask_memory', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question, space: spaceScope }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || '检索失败');
+        const modeTxt = data.intent === 'sweep' ? '广域拉全' : '精准回忆';
+        title.textContent = `记忆检索结果 · ${modeTxt} · 找到 ${data.bubbles.length} 条相关动态`;
+        body.textContent = data.answer;
+        state.llmBubbles = data.bubbles;
+        renderFeed();
+      } catch (e) {
+        title.textContent = '检索异常';
+        body.textContent = String(e);
+      }
+    }
+
+    function clearLlmResult() {
+      state.llmBubbles = null;
+      document.getElementById('llmPanel').classList.add('hidden');
+      renderFeed();
+    }
+
+    function setFilter(kind, val) {
+      if (!val) return;
+      state.speaker = kind === 'speaker' ? val : '';
+      state.tag = kind === 'tag' ? val : '';
+      state.pageSize = 25;
+      state.llmBubbles = null;
+      document.getElementById('llmPanel').classList.add('hidden');
+      loadData();
+    }
+
+    function clearFilters() {
+      state.speaker = '';
+      state.tag = '';
+      document.getElementById('searchInput').value = '';
+      loadData();
+    }
+
+    function loadMore() {
+      state.pageSize += 25;
+      renderFeed();
+    }
+
+    async function loadData() {
+      const q = state.askMode ? '' : document.getElementById('searchInput').value.trim();
+      const params = new URLSearchParams();
+      params.set('days', '0');
+      params.set('limit', '600');
+      if (['idea', 'intel', 'daily'].includes(state.tab)) params.set('space', state.tab);
+      if (state.tab === 'synth') params.set('kind', 'synth');
+      if (state.tab === 'trash') params.set('trash', 'true');
+      if (state.speaker) params.set('speaker', state.speaker);
+      if (state.tag) params.set('tag', state.tag);
+      if (q) params.set('q', q);
+
+      const res = await fetch('/api/overview?' + params.toString());
+      state.data = await res.json();
+      updateSidebarCounts();
+      renderFeed();
+      renderTodoRail();
+    }
+
+    function updateSidebarCounts() {
+      const d = state.data;
+      if (!d) return;
+      document.getElementById('cntAll').textContent = d.space_counts.all || 0;
+      document.getElementById('cntIdea').textContent = d.space_counts.idea || 0;
+      document.getElementById('cntIntel').textContent = d.space_counts.intel || 0;
+      document.getElementById('cntDaily').textContent = d.space_counts.daily || 0;
+      document.getElementById('cntSynth').textContent = d.space_counts.synth || 0;
+      document.getElementById('vecStatus').textContent = `向量 ${d.vector_status.vectorized}/${d.vector_status.total}`;
+
+      const strip = document.getElementById('filterStrip');
+      if (state.speaker || state.tag) {
+        strip.classList.remove('hidden');
+        document.getElementById('filterText').textContent = state.speaker ? `只看 ${state.speaker} 的动态` : `话题 #${state.tag}`;
+      } else {
+        strip.classList.add('hidden');
+      }
+    }
+
+    function renderFeed() {
+      const root = document.getElementById('feedRoot');
+      const moreWrap = document.getElementById('loadMoreWrap');
+      if (!state.data) return;
+
+      const allItems = state.llmBubbles !== null ? state.llmBubbles : (state.data.bubbles || []);
+      const visible = allItems.slice(0, state.pageSize);
+      const isTrash = state.tab === 'trash';
+
+      if (!visible.length) {
+        root.innerHTML = `<div style="padding:72px 20px;text-align:center;color:var(--faint);font-size:14px;">这里很安静，还没有动态。随时按 Alt+Q 发一条气泡。</div>`;
+        moreWrap.classList.add('hidden');
+        return;
+      }
+
+      root.innerHTML = visible.map(b => {
+        const av = avatarStyle(b);
+        const author = b.space === 'idea' ? '我的灵感' : (b.speaker || b.origin || '气泡');
+        const subOrigin = (b.space === 'intel' && b.speaker && b.origin && b.origin !== '外部情报') ? `· ${b.origin}` : '';
+        const hasReplies = b.appends && b.appends.length > 0;
+        const nextSpace = b.space === 'idea' ? 'intel' : b.space === 'intel' ? 'daily' : 'idea';
+
+        const attsHtml = (b.attachments && b.attachments.length) ? `<div class="att-row">${b.attachments.map(a => {
+          if (a.type === 'image' && a.rel_path) {
+            const src = '/api/assets/' + encodeURIComponent(a.rel_path).replace(/%2F/g, '/');
+            return `<img class="att-img" src="${src}" onclick="openImg('${src}')" alt="${esc(a.name)}" />`;
+          }
+          if (a.rel_path) {
+            const href = '/api/assets/' + encodeURIComponent(a.rel_path).replace(/%2F/g, '/');
+            return `<a class="att-file" href="${href}" target="_blank">附件 · ${esc(a.name)}</a>`;
+          }
+          return `<span class="att-file">文件 · ${esc(a.name)}</span>`;
+        }).join('')}</div>` : '';
+
+        const repliesHtml = hasReplies ? `<div class="replies">${b.appends.map(ap => `
+          <div class="reply-item">
+            <span class="reply-badge">${ap.kind === 'ai_followup' ? '追问' : '续记'}</span>
+            <span>${esc(ap.text)} <span class="meta-sub">${esc(ap.ts || '')}</span></span>
+          </div>
+        `).join('')}</div>` : '';
+
+        const inlineReplyHtml = (state.openReplyId === b.id) ? `
+          <div class="inline-reply-box">
+            <input id="rep_${b.id}" type="text" placeholder="顺着这条动态补一句续记，按 Enter 发送..."
+              onkeydown="if(event.key==='Enter') sendInlineReply('${b.id}')" />
+            <button onclick="sendInlineReply('${b.id}')">发送</button>
+          </div>` : '';
+
+        const badgeHtml = b.kind === 'synth'
+          ? '<span class="space-tag synth">专题</span>'
+          : b.space === 'idea'
+          ? '<span class="space-tag idea">灵感</span>'
+          : b.space === 'daily'
+          ? `<span class="space-tag daily">${b.done ? '日常 · 已完成' : '日常'}</span>`
+          : '';
+
+        const actsHtml = isTrash
+          ? `<button class="act-link" onclick="restoreBubble('${b.id}')">恢复</button>`
+          : `<button class="act-link" onclick="toggleReplyBox('${b.id}')">续记</button>
+             <button class="act-link ${b.starred ? 'starred' : ''}" onclick="toggleStar('${b.id}', ${!b.starred})">${b.starred ? '已收藏' : '收藏'}</button>
+             <button class="act-link" onclick="moveSpace('${b.id}', '${nextSpace}')">移至${SPACE_LABELS[nextSpace]}</button>
+             <button class="act-link" onclick="copyPost('${b.id}')">复制</button>
+             <button class="act-link" onclick="deleteBubble('${b.id}')">删</button>`;
+
+        return `
+          <article class="post">
+            <div class="post-left">
+              <div class="avatar" style="background:${av.bg}" onclick="${b.speaker ? `setFilter('speaker','${esc(b.speaker)}')` : ''}">${esc(av.ch)}</div>
+              ${hasReplies ? '<div class="thread-line"></div>' : ''}
+            </div>
+            <div class="post-main">
+              <div class="post-head">
+                <div class="post-meta">
+                  <span class="author-name" onclick="${b.speaker ? `setFilter('speaker','${esc(b.speaker)}')` : ''}">${esc(author)}</span>
+                  ${subOrigin ? `<span class="meta-sub">${esc(subOrigin)}</span>` : ''}
+                  ${badgeHtml}
+                  <span class="meta-sub">· ${esc(friendlyTime(b))}</span>
+                </div>
+                <div class="hover-acts">${actsHtml}</div>
+              </div>
+
+              ${b.quote ? `<div class="quote-card">${esc(b.quote)}</div>` : ''}
+              <p class="post-body">${esc(b.body || b.auto_summary)}</p>
+              ${attsHtml}
+
+              ${(b.tags?.length || b.url) ? `
+                <div class="tag-row">
+                  ${(b.tags || []).map(t => `<span class="hash-tag" onclick="setFilter('tag','${esc(t)}')">#${esc(t)}</span>`).join('')}
+                  ${b.url ? `<a class="ext-link" href="${esc(b.url)}" target="_blank">原链接</a>` : ''}
+                </div>
+              ` : ''}
+
+              ${repliesHtml}
+              ${inlineReplyHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      if (allItems.length > state.pageSize) {
+        moreWrap.classList.remove('hidden');
+        moreWrap.querySelector('button').textContent = `继续往下逛（还有 ${allItems.length - state.pageSize} 条）`;
+      } else {
+        moreWrap.classList.add('hidden');
+      }
+    }
+
+    function renderTodoRail() {
+      const d = state.data;
+      if (!d) return;
+      const openList = d.daily_open || [];
+      const doneList = d.daily_pinned || [];
+
+      document.getElementById('todoOpenCount').textContent = openList.length;
+      const openEl = document.getElementById('todoOpenList');
+      if (!openList.length) {
+        openEl.innerHTML = `<div class="todo-item" style="justify-content:center;color:var(--faint);font-size:12.5px;padding:18px 12px;">暂无待办事项，随时在上方敲一条</div>`;
+      } else {
+        openEl.innerHTML = openList.map(t => `
+          <div class="todo-item">
+            <button class="todo-circle" onclick="toggleDone('${t.id}', true)" title="标记完成"></button>
+            <div class="todo-text">
+              <div>${esc(t.quote ? t.quote.replace(/（跟踪中）$/, '') + '：' : '')}${esc((t.body || t.auto_summary).slice(0, 88))}</div>
+              <div class="todo-card-foot">
+                <span class="todo-sub">${esc(t.date_ymd.slice(5))}</span>
+                <button class="todo-del" onclick="deleteBubble('${t.id}')">删除</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Also fetch recently done daily items if toggled
+      const doneBtn = document.getElementById('todoDoneToggle');
+      const doneEl = document.getElementById('todoDoneList');
+      const allDailyCount = d.space_counts.daily || 0;
+      const doneCount = Math.max(0, allDailyCount - openList.length);
+      if (doneCount > 0) {
+        doneBtn.classList.remove('hidden');
+        doneBtn.textContent = state.showDoneTodos ? `收起已完成 (${doneCount})` : `查看已完成 (${doneCount})`;
+      } else {
+        doneBtn.classList.add('hidden');
+      }
+
+      if (state.showDoneTodos) {
+        doneEl.classList.remove('hidden');
+        loadDoneTodos();
+      } else {
+        doneEl.classList.add('hidden');
+      }
+    }
+
+    async function loadDoneTodos() {
+      const res = await fetch('/api/overview?space=daily&days=0&limit=40');
+      const d = await res.json();
+      const doneItems = (d.bubbles || []).filter(x => x.done).slice(0, 12);
+      document.getElementById('todoDoneList').innerHTML = doneItems.map(t => `
+        <div class="todo-item is-done">
+          <button class="todo-circle done" onclick="toggleDone('${t.id}', false)" title="恢复为未完成"></button>
+          <div class="todo-text done">
+            <div>${esc((t.quote || t.body || t.auto_summary).slice(0, 68))}</div>
+            <div class="todo-card-foot">
+              <span class="todo-sub">${esc(t.date_ymd.slice(5))}</span>
+              <button class="todo-del" onclick="deleteBubble('${t.id}')">删除</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleShowDone() {
+      state.showDoneTodos = !state.showDoneTodos;
+      renderTodoRail();
+    }
+
+    async function quickAddTodo(inp) {
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+      await fetch('/api/bubbles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ space: 'daily', body: txt }),
+      });
+      showToast('已加入待办');
+      loadData();
+    }
+
+    async function toggleDone(id, done) {
+      await fetch(`/api/bubbles/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ done }),
+      });
+      showToast(done ? '已完成' : '已移回待办');
+      loadData();
+    }
+
+    function toggleReplyBox(id) {
+      state.openReplyId = state.openReplyId === id ? '' : id;
+      renderFeed();
+      if (state.openReplyId) {
+        setTimeout(() => document.getElementById('rep_' + id)?.focus(), 20);
+      }
+    }
+
+    async function sendInlineReply(id) {
+      const el = document.getElementById('rep_' + id);
+      if (!el || !el.value.trim()) return;
+      const txt = el.value.trim();
+      state.openReplyId = '';
+      await fetch(`/api/bubbles/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ append_text: txt }),
+      });
+      showToast('已添加续记');
+      loadData();
+    }
+
+    async function toggleStar(id, starred) {
+      await fetch(`/api/bubbles/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ starred }),
+      });
+      loadData();
+    }
+
+    async function moveSpace(id, space) {
+      await fetch(`/api/bubbles/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ space }),
+      });
+      showToast(`已移至「${SPACE_LABELS[space]}」`);
+      loadData();
+    }
+
+    async function deleteBubble(id) {
+      await fetch(`/api/bubbles/${id}`, { method: 'DELETE' });
+      showToast('已移入回收站');
+      loadData();
+    }
+
+    async function restoreBubble(id) {
+      await fetch(`/api/bubbles/${id}/restore`, { method: 'POST' });
+      showToast('已恢复');
+      loadData();
+    }
+
+    function copyPost(id) {
+      const all = [...(state.data?.bubbles || []), ...(state.llmBubbles || [])];
+      const b = all.find(x => x.id === id);
+      if (!b) return;
+      navigator.clipboard?.writeText([b.quote ? `「${b.quote}」` : '', b.body].filter(Boolean).join('\n'));
+      showToast('已复制');
+    }
+
+    function openCompose() {
+      document.getElementById('composeModal').classList.remove('hidden');
+      document.getElementById('composeInput').value = '';
+      setComposeSpace(['idea', 'intel', 'daily'].includes(state.tab) ? state.tab : 'idea');
+      setTimeout(() => document.getElementById('composeInput').focus(), 20);
+    }
+    function closeCompose() { document.getElementById('composeModal').classList.add('hidden'); }
+    function setComposeSpace(sp) {
+      state.composeSpace = sp;
+      for (const k of ['idea', 'intel', 'daily']) {
+        document.getElementById('cp_' + k).className = k === sp ? 'compose-pill active' : 'compose-pill';
+      }
+    }
+    async function submitCompose() {
+      const body = document.getElementById('composeInput').value.trim();
+      if (!body) return;
+      await fetch('/api/bubbles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ space: state.composeSpace, body }),
+      });
+      closeCompose();
+      showToast('已发布');
+      loadData();
+    }
+
+    function openImg(src) {
+      document.getElementById('imgModalEl').src = src;
+      document.getElementById('imgModal').classList.remove('hidden');
+    }
+
+    window.addEventListener('focus', () => { if (!state.askMode) loadData(); });
+    loadData();
+  </script>
+</body>
+</html>

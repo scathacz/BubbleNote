@@ -1,0 +1,12 @@
+{
+  "vault_dir": "~/BubbleVault",
+  "web_host": "127.0.0.1",
+  "web_port": 8766,
+  "llm_provider": "openai_compatible",
+  "api_key": "",
+  "base_url": "https://api.openai.com/v1",
+  "main_model": "gpt-4o-mini",
+  "fast_model": "gpt-4o-mini",
+  "embed_model": "BAAI/bge-small-zh-v1.5",
+  "async_speaker_lookup": true
+}

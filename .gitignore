@@ -1,0 +1,28 @@
+# Local secrets & user settings (NEVER commit)
+.env
+.env.*
+!.env.example
+settings.json
+
+# Local caches, vector indices, and downloaded ONNX weights
+.cache/
+.models/
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# Personal Vault data
+BubbleVault/
+*.jsonl
+
+# Python & IDE artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.vscode/
+.idea/
+*.bak
+*.bak-*
