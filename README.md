@@ -1,8 +1,31 @@
 # BubbleNote
 
-**A Bubble-Native Local-First Notebook — Replacing Heavy Folder/Table Note Apps with Frictionless Desktop Capture, Warm Social-Feed Reading, and Hybrid Semantic Memory Search.**
+[![Release](https://img.shields.io/github/v/release/scathacz/BubbleNote?style=flat-square&color=5c5347)](https://github.com/scathacz/BubbleNote/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-4f772d?style=flat-square)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab?style=flat-square)](requirements.txt)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-6b7280?style=flat-square)](#快速开始windows-10--11python-310)
+
+**A Bubble-Native, Local-First Notebook — Frictionless Desktop Capture, Warm Social-Feed Reading, and Offline 512d Semantic Memory Search.**
 
 BubbleNote 是一种面向高频阅读、研究与日常思考的**新概念本地永久笔记本**：不再逼你在产生念头的 3 秒内建文件夹、起标题、填分类表，而是把每一条想法、摘录、截图、文件或 AI 解读都沉淀为一颗自带上下文的**原子气泡（Bubble）**；平时像发一条轻动态一样零阻力捕获，回看时像刷暖纸轻社交广场一样轻松，找旧资料时通过**本地 512 维离线语义向量 + FTS5 + LLM 混合检索**秒级还原。
+
+> **English Overview:** BubbleNote replaces heavy folder/table note apps with atomic, context-aware *bubbles*. Capture selected text, browser URLs, or 120fps screen snips from anywhere on Windows (`Alt+Q` / `Alt+E`), ask an AI companion in translucent floating bubbles, review notes in a calm warm-paper Threads-style local Web UI (`Alt+S`), and query tens of thousands of notes in milliseconds via hybrid FTS5 + offline ONNX (`BAAI/bge-small-zh-v1.5`) vector recall. Data lives in open UTF-8 JSONL + Markdown mirrors; BYOK with full offline fallback.
+
+---
+
+## 界面预览
+
+### 1. 桌面无感捕获与悬浮 AI 气泡（`Alt + Q` / `Alt + E`）
+
+划词按 `Alt + Q` 自动带入原文与浏览器来源，`Enter` 弹出暖纸轻透 AI 解读气泡（支持原地追问与一键入库），`Ctrl + Enter` 0ms 本地落库；右上角仅常驻一枚纯鼠标穿透的状态胶囊。
+
+![BubbleNote Desktop Capture and Floating AI Bubble](assets/preview-desktop.png)
+
+### 2. 暖纸轻社交 Web 笔记广场与待办卡片（`Alt + S`）
+
+告别密集表格与复选框压迫感：三栏 Threads 风格时间线、气泡「续记」竖线串联、右栏暖色待办卡片，以及左上角一键切换的「问记忆 AI」全库混合语义问答。
+
+![BubbleNote Warm Threads Web UI](assets/preview-web.png)
 
 ---
 
@@ -11,7 +34,7 @@ BubbleNote 是一种面向高频阅读、研究与日常思考的**新概念本�
 1. **零后台打扰、全按需桌面捕获（PyQt6 暖纸轻透浮层）**
    - 平时 0 定时截屏、0 后台轮询、几乎 0% CPU 占用；右上角仅挂一枚纯鼠标穿透的状态呼吸胶囊。
    - **`Alt + Q`（统一轻指令弹窗）**：先划词再按，自动无感抓选区（不破坏剪贴板）并经 Windows UI Automation 识别浏览器真实 URL / X `@handle`；未划词直接按，零截屏弹出宽敞手写窗，支持 `Ctrl + V` 粘贴截图/文件、拖拽文件、以及 `@人名` 和 `#标签` 行内快捷语法。
-   - **`Alt + E`（120fps 区域框选截屏）**：无卡顿预烘焙遮罩截屏，松手直接把图表/公式/K 线切片带入弹窗。
+   - **`Alt + E`（120fps 区域框选截屏）**：预烘焙遮罩截屏零卡顿，松手直接把图表/公式/页面切片带入弹窗。
    - **二选一分流**：`Enter` = 问 AI（留空回车默认分析选中内容，回复以轻透暖纸浮泡呈现，支持原地「追问」与一键「存为气泡」）；`Ctrl + Enter` = 0ms 纯本地落库。
 
 2. **极简三空间分舱，零分类焦虑**
@@ -20,7 +43,7 @@ BubbleNote 是一种面向高频阅读、研究与日常思考的**新概念本�
    - **`日常`**：待办事项、日常随笔与常驻备忘合一（支持右栏圆点勾选完成）。
 
 3. **轻松社交媒体风格的暖纸 Web 输出端（`Alt + S` 一键直达）**
-   - 彻底告别压迫感密集表格与复选框：三栏 Threads 风格轻线程布局 + 暖奶油纸配色；
+   - 三栏 Threads 风格轻线程布局 + 暖奶油纸配色；
    - 任何气泡的「续记」以细竖线串联成楼中楼时间线；右侧常驻独立的暖色「待办事项」卡片栏。
 
 4. **十年开放永久存储 + 面向数万条笔记的三路混合语义记忆搜索**
@@ -28,7 +51,7 @@ BubbleNote 是一种面向高频阅读、研究与日常思考的**新概念本�
      - 永久知识库 `BubbleVault`（可指向坚果云 / OneDrive / iCloud / Dropbox 同步目录）：仅存纯开放 UTF-8 `bubbles/YYYY/YYYY-MM.jsonl`、SHA256 去重的 `assets/YYYY-MM/`、专题 `syntheses/` 与每日自动生成的纯 Markdown 镜像 `mirror_md/`；
      - 本机加速索引库独立存于 `.cache/`（脱离同步盘，零 SQLite 锁冲突），内含中文双字/三字 FTS5 全文索引 + 本地离线 ONNX `BAAI/bge-small-zh-v1.5`（512 维 `float16`）语义向量矩阵，5 万条精确余弦检索仅约 4ms。
    - **问记忆 AI（点查 `lookup` + 广域拉全 `sweep` 双模式）**：
-     - 既能精准回忆跨词旧方案（如*“我之前存的时序和定性融合方案是什么”*），也能一键拉全某主题近期观点（如*“把最近所有宏观观点都拉出来”*），严格基于个人笔记库带 `[#ID]` 溯源作答。
+     - 既能精准回忆跨词旧方案，也能一键拉全某主题近期观点，严格基于个人笔记库带 `[#ID]` 溯源作答。
 
 ---
 
@@ -117,6 +140,17 @@ BUBBLENOTE_FAST_MODEL=gpt-4o-mini
 - 所有笔记、图片与文档附件 100% 存储在你指定的本地目录（`BubbleVault`），无任何第三方托管数据库。
 - 仅在你主动点击「问 AI」「问记忆」或开启异步发言人识别时，才向你自己配置的 `BUBBLENOTE_BASE_URL` 发起请求。
 - `.env`、`settings.json`、`.cache/`、`.models/`、`*.jsonl` 与 `*.db` 均已默认写入 `.gitignore`。
+
+---
+
+## Roadmap
+
+当前处于 `v1.0.0` 早期开源迭代阶段，后续计划方向包括：
+
+- [ ] 更丰富的桌面自定义设置面板（快捷键、透明度、模型配置可视化管理）
+- [ ] Web 端卡片 Markdown 富文本渲染与多图画廊浏览增强
+- [ ] 专题串联与跨气泡双向引用视图
+- [ ] 跨平台适配探索（macOS / Linux 桌面捕获端）
 
 ## License
 
